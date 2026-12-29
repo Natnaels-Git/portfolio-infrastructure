@@ -1,16 +1,92 @@
-import * as cdk from 'aws-cdk-lib/core';
+import * as cdk from 'aws-cdk-lib';
+import * as amplify from 'aws-cdk-lib/aws-amplify';
+import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import { Construct } from 'constructs';
-// import * as sqs from 'aws-cdk-lib/aws-sqs';
 
 export class PortfolioInfrastructureStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    // The code that defines your stack goes here
+    // 1. GitHub authentication
+    const githubToken = cdk.SecretValue.secretsManager(
+      'portfolio/github-token',
+      {
+        jsonField: 'githubToken',
+      }
+    );
 
-    // example resource
-    // const queue = new sqs.Queue(this, 'PortfolioInfrastructureQueue', {
-    //   visibilityTimeout: cdk.Duration.seconds(300)
-    // });
+    // 2. Amplify application
+    const amplifyApp = new amplify.CfnApp(
+      this,
+      'PortfolioAmplifyApp',
+      {
+        name: 'Cloud-Engineer-Portfolio',
+
+        description: 'Professional cloud engineering portfolio website',
+
+        repository: 'https://github.com/Natnaels-Git/Portfolio-app',
+
+        accessToken: githubToken.unsafeUnwrap(),
+
+        platform: 'WEB',
+
+        // 3. Build specification
+        buildSpec: codebuild.BuildSpec.fromObjectToYaml({
+          version: 1,
+
+          frontend: {
+            phases: {
+              preBuild: {
+                commands: [
+                  'echo "Starting portfolio build"',
+                  'npm ci',
+                ],
+              },
+
+              build: {
+                commands: [
+                  'echo "Building Next.js application"',
+                  'npm run build',
+                  'echo "Build completed"',
+                ],
+              },
+            },
+
+            artifacts: {
+              baseDirectory: 'out',
+              files: ['**/*'],
+            },
+
+            cache: {
+              paths: [
+                '.next/cache/**/*',
+              ],
+            },
+          },
+        }).toBuildSpec(),
+      }
+    );
+
+    // 4. Production branch
+    const productionBranch = new amplify.CfnBranch(
+      this,
+      'PortfolioProductionBranch',
+      {
+        appId: amplifyApp.attrAppId,
+
+        branchName: 'main',
+
+        stage: 'PRODUCTION',
+
+        enableAutoBuild: true,
+      }
+    );
+
+    // 5. Website URL output
+    new cdk.CfnOutput(this, 'PortfolioWebsiteURL', {
+      value: `https://${productionBranch.branchName}.${amplifyApp.attrDefaultDomain}`,
+
+      description: 'Live portfolio website URL',
+    });
   }
 }

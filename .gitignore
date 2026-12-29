@@ -1,8 +1,30 @@
+# Generated TypeScript files
 *.js
 !jest.config.js
 *.d.ts
-node_modules
 
-# CDK asset staging directory
-.cdk.staging
-cdk.out
+# Dependencies
+node_modules/
+
+# CDK generated files
+.cdk.staging/
+cdk.out/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and test coverage
+*.log
+coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db
