@@ -22,7 +22,7 @@ export class PortfolioInfrastructureStack extends cdk.Stack {
       {
         name: 'Cloud-Engineer-Portfolio',
 
-        description: 'Professional cloud engineering portfolio website',
+        description: 'Cloud engineering portfolio powered by AWS Amplify, AWS CDK, and automated CI/CD pipelines',
 
         repository: 'https://github.com/Natnaels-Git/Portfolio-app',
 
